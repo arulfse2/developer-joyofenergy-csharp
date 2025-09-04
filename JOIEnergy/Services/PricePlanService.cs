@@ -32,12 +32,27 @@ namespace JOIEnergy.Services
 
             return (decimal)(last - first).TotalHours;
         }
-        private decimal calculateCost(List<ElectricityReading> electricityReadings, PricePlan pricePlan)
+        private decimal calculateCost(List<ElectricityReading> electricityReadings, PricePlan pricePlan, bool isForLastWeek = false)
         {
+            if (isForLastWeek)
+            {
+                DateTime lastWeekStart = CalculateLastWeek();
+                electricityReadings = electricityReadings
+                .Where(x => x.Time >= lastWeekStart && x.Time <= lastWeekStart.AddDays(7))
+                .ToList();
+            }
             var average = calculateAverageReading(electricityReadings);
             var timeElapsed = calculateTimeElapsed(electricityReadings);
-            var averagedCost = average/timeElapsed;
+            var averagedCost = average / timeElapsed;
             return Math.Round(averagedCost * pricePlan.UnitRate, 3);
+        }
+
+        private DateTime CalculateLastWeek()
+        {
+            var today = DateTime.Now;
+            int delta = DayOfWeek.Monday - today.DayOfWeek;
+            if (delta >= 0) delta -= 7;
+            return today.AddDays(delta - 7);
         }
 
         public Dictionary<string, decimal> GetConsumptionCostOfElectricityReadingsForEachPricePlan(string smartMeterId)
